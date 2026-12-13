@@ -1,7 +1,7 @@
 {
   "name": "led-dot-studio",
   "productName": "LED Dot Studio",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "description": "Seasonal LED clock and editor for an extended display",
   "private": true,
   "main": "src/main.cjs",

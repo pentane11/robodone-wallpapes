@@ -67,7 +67,8 @@
           <label><input type="number" id="seconds" min="0" max="59" value="0"> 秒</label></div>
         <div class="equal"><button id="timerToggle">開始</button><button id="timerReset">リセット</button></div>
       </div>
-      <div class="pair"><label><input type="checkbox" id="clockVisible" checked> 時計・タイマーを表示</label><button id="appearanceDialog">外観…</button></div>
+      <div class="pair"><label><input type="checkbox" id="clockVisible" checked> <span id="clockVisibleLabel">時計を表示</span></label><button id="appearanceDialog">外観…</button></div>
+      <div class="pair" id="dateOptions"><label><input type="checkbox" id="showDate" checked> 日付を表示</label><button id="dateAppearanceDialog">日付の外観…</button></div>
     </section>
 
     <section class="card" data-panel="time">
@@ -98,8 +99,17 @@
   <label><input type="checkbox" id="outline" checked> 黒い縁取り</label>
   <label><input type="checkbox" id="warning" checked> 残り時間で色を変える</label>
   <label><input type="checkbox" id="clockSeconds"> 時計の秒を表示</label>
-  <label><input type="checkbox" id="showDate" checked> 日付を表示</label>
-  <div class="equal"><button id="centerClock">時計を中央へ</button><button id="cornerDate">日付を左上へ</button></div>
+  <button id="centerClock">時計を中央へ</button>
+</dialog>
+<dialog id="dateAppearance">
+  <header class="pair"><h2>日付の外観</h2><button data-dismiss>閉じる</button></header>
+  <label>フォント<select id="dateFont"><option value="mono">等幅</option><option value="round">丸ゴシック</option>
+    <option value="gothic">太字ゴシック</option><option value="serif">明朝</option><option value="light">細字</option></select></label>
+  <label class="pair">文字色<input id="dateColor" type="color" value="#67e8be"></label>
+  <label class="pair" for="dateSize">サイズ<output id="dateSizeValue"></output></label>
+  <input type="range" id="dateSize" min="20" max="150" value="100">
+  <label><input type="checkbox" id="dateOutline"> 黒い縁取り</label>
+  <button id="cornerDate">日付を左上へ</button>
 </dialog>
 <dialog id="placement">
   <header class="pair"><h2>背景GIFの配置</h2><button data-dismiss>閉じる</button></header>

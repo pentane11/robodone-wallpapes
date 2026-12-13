@@ -11,11 +11,17 @@ const position = (value, fallback) => ({
   y: clamp(Number.isFinite(value?.y) ? value.y : fallback.y, -0.95, 0.95),
 });
 const layer = (value, scale) => ({ ...position(value, { x: 0, y: 0 }), scale: clamp(Number(value?.scale) || scale, 20, 200) });
+const validColor = value => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value);
+const clockColor = validColor(preferences.color) ? preferences.color : '#67e8be';
 const prefs = {
-  clock: layer(preferences.clock, 72), date: position(preferences.date, dateDefault),
+  clock: layer(preferences.clock, 72),
+  date: { ...position(preferences.date, dateDefault), scale: clamp(Number(preferences.date?.scale) || 100, 20, 150),
+    font: typeof preferences.date?.font === 'string' ? preferences.date.font : 'mono',
+    color: validColor(preferences.date?.color) ? preferences.date.color : clockColor,
+    outline: preferences.date?.outline === true },
   background: { ...layer(preferences.background, 100), source: preferences.background?.source ?? null },
   font: typeof preferences.font === 'string' ? preferences.font : 'mono',
-  color: /^#[a-f0-9]{6}$/i.test(preferences.color) ? preferences.color : '#67e8be',
+  color: clockColor,
   outline: preferences.outline !== false, warning: preferences.warning !== false,
   seconds: preferences.seconds === true, showDate: preferences.showDate !== false,
   clockVisible: preferences.clockVisible !== false, shape: preferences.shape === 'round' ? 'round' : 'square',
@@ -96,6 +102,8 @@ for (const button of findAll('[data-mode]')) button.onclick = () => changeMode(b
 function changeTiming(next) {
   timing = next;
   $('timerControls').hidden = next !== 'timer';
+  $('dateOptions').hidden = next !== 'clock';
+  $('clockVisibleLabel').textContent = next === 'clock' ? '時計を表示' : 'タイマーを表示';
   for (const button of findAll('[data-timing]')) button.setAttribute('aria-pressed', String(timing === button.dataset.timing));
   repaint();
 }
@@ -237,6 +245,11 @@ function syncAppearance() {
   $('warning').checked = prefs.warning;
   $('clockSeconds').checked = prefs.seconds;
   $('showDate').checked = prefs.showDate;
+  $('dateFont').value = prefs.date.font;
+  $('dateColor').value = prefs.date.color;
+  $('dateSize').value = prefs.date.scale;
+  $('dateSizeValue').textContent = prefs.date.scale + '%';
+  $('dateOutline').checked = prefs.date.outline;
   $('clockVisible').checked = prefs.clockVisible;
   $('soundVolume').value = prefs.volume;
   $('backgroundSize').value = prefs.background.scale;
@@ -251,6 +264,10 @@ for (const [selector, key] of [['outline','outline'], ['warning','warning'], ['c
 change('timeFont', e => { prefs.font = e.value; settingsChanged(); repaint(); });
 change('timeColor', e => { prefs.color = e.value; prefs.warning = false; $('warning').checked = false; settingsChanged(); repaint(); }, 'input');
 change('timeSize', e => { prefs.clock.scale = Number(e.value); $('timeSizeValue').textContent = e.value + '%'; settingsChanged(); repaint(); }, 'input');
+change('dateFont', e => { prefs.date.font = e.value; settingsChanged(); repaint(); });
+change('dateColor', e => { prefs.date.color = e.value; settingsChanged(); repaint(); }, 'input');
+change('dateSize', e => { prefs.date.scale = Number(e.value); $('dateSizeValue').textContent = e.value + '%'; settingsChanged(); repaint(); }, 'input');
+change('dateOutline', e => { prefs.date.outline = e.checked; settingsChanged(); repaint(); });
 change('caption', e => { text = e.value; repaint(); }, 'input');
 change('textColor', e => { textColor = e.value; repaint(); }, 'input');
 for (const [id, key] of [['backgroundSize','scale'], ['backgroundX','x'], ['backgroundY','y']]) {
@@ -258,10 +275,11 @@ for (const [id, key] of [['backgroundSize','scale'], ['backgroundX','x'], ['back
 }
 click('resetBackground', () => { Object.assign(prefs.background, { scale: 100, x: 0, y: 0 }); syncAppearance(); settingsChanged(); repaint(); });
 click('centerClock', () => { Object.assign(prefs.clock, { x: 0, y: 0 }); settingsChanged(); repaint(); });
-click('cornerDate', () => { prefs.date = { ...dateDefault }; settingsChanged(); repaint(); });
+click('cornerDate', () => { Object.assign(prefs.date, dateDefault); settingsChanged(); repaint(); });
 
 for (const button of findAll('[data-dismiss]')) button.onclick = () => button.closest('dialog').close();
-for (const [button, dialog] of [['appearanceDialog','appearance'], ['backgroundPlacement','placement'], ['soundDialog','sound']]) {
+for (const [button, dialog] of [['appearanceDialog','appearance'], ['dateAppearanceDialog','dateAppearance'],
+  ['backgroundPlacement','placement'], ['soundDialog','sound']]) {
   click(button, () => { if (dialog === 'sound') updateSound(); $(dialog).showModal(); });
 }
 
@@ -338,7 +356,7 @@ click('applyGrid', () => {
   $('dimensions').close();
 });
 
-function fontStyle(size) {
+function fontStyle(size, family) {
   const styles = {
     mono: `700 ${size}px "Cascadia Mono", Consolas, monospace`,
     round: `700 ${size}px "Arial Rounded MT Bold", "Yu Gothic UI", sans-serif`,
@@ -346,7 +364,7 @@ function fontStyle(size) {
     serif: `700 ${size}px "Yu Mincho", Georgia, serif`,
     light: `300 ${size}px "Segoe UI Light", "Yu Gothic UI", sans-serif`,
   };
-  return styles[prefs.font] || styles.mono;
+  return Object.hasOwn(styles, family) ? styles[family] : styles.mono;
 }
 
 function layerText(value, rect, { color, font, outline }) {
@@ -415,14 +433,14 @@ function makeFrame() {
         if (timing === 'timer' && prefs.warning && countdown.remaining(performance.now()) <= 10000) {
           color = countdown.remaining(performance.now()) === 0 ? '#ff6d6e' : '#ffbd61';
         }
-        layerText(currentTime(), labelBounds, { color, font: fontStyle, outline: prefs.outline });
+        layerText(currentTime(), labelBounds, { color, font: size => fontStyle(size, prefs.font), outline: prefs.outline });
         hotArea.clock = toScreen(labelBounds, width, height);
-        if (timing === 'clock' && prefs.showDate) {
-          const rect = dateRect(stage, prefs.date);
-          layerText(formatDate(new Date()), rect, { color: prefs.color,
-            font: size => `700 ${size}px "Yu Gothic UI", Meiryo, sans-serif`, outline: false });
-          hotArea.date = toScreen(rect, width, height);
-        }
+      }
+      if (timing === 'clock' && prefs.showDate) {
+        const rect = dateRect(stage, prefs.date);
+        layerText(formatDate(new Date()), rect, { color: prefs.date.color,
+          font: size => fontStyle(size, prefs.date.font), outline: prefs.date.outline });
+        hotArea.date = toScreen(rect, width, height);
       }
     }
     data = ctx.getImageData(0, 0, width, height).data;
@@ -485,7 +503,7 @@ display.addEventListener('pointerdown', e => {
     if (!target) return;
     const color = tool === 'eraser' ? null : toHex($('penColor').value);
     grabbing = { last: target, color, before: snapshot(), changed: stroke(board, target, target, color) };
-  } else if (mode === 'time' && prefs.clockVisible) {
+  } else if (mode === 'time') {
     const kind = ['date', 'clock'].find(key => hotArea?.[key] && contains(hotArea[key], point));
     if (!kind) return;
     grabbing = { kind, point, initial: { ...prefs[kind] } };
@@ -563,6 +581,21 @@ if (location.search.includes('smoke')) {
     const bytes = await window.studio.asset('sound', rank);
     if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'RIFF') throw new Error('Seasonal audio header is invalid');
     render();
+    const originalDateWidth = hotArea.date.width;
+    const originalClockColor = prefs.color;
+    $('dateSize').value = 140;
+    $('dateSize').dispatchEvent(new Event('input'));
+    $('dateFont').value = 'serif';
+    $('dateFont').dispatchEvent(new Event('change'));
+    $('dateColor').value = '#ff9977';
+    $('dateColor').dispatchEvent(new Event('input'));
+    $('dateOutline').click();
+    $('clockVisible').click();
+    render();
+    if (prefs.date.font !== 'serif' || prefs.date.color !== '#ff9977' || !prefs.date.outline ||
+        prefs.color !== originalClockColor || hotArea.clock || hotArea.date.width <= originalDateWidth) {
+      throw new Error('Date appearance did not apply independently of the clock');
+    }
     window.studio.reportSmoke({ ok: true, frames: background.count, clock: currentTime(), size: [frame.width, frame.height] });
   } catch (error) {
     window.studio.reportSmoke({ ok: false, error: String(error) });

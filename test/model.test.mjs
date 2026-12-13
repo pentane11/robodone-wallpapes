@@ -29,6 +29,9 @@ test('the clock uses local 12-hour time, and the date can move independently', (
   const moved = dateRect(stage, { x: 0.85, y: 0.85 });
   assert.ok(original.x < 8 && original.y < 10);
   assert.ok(moved.x > 100 && moved.y > 60 && moved.x + moved.width <= 192);
+  const large = dateRect(stage, { x: 0.95, y: 0.95, scale: 150 });
+  assert.equal(large.width, original.width * 1.5);
+  assert.ok(large.x + large.width <= stage.width && large.y + large.height <= stage.height);
 });
 
 test('starting, pausing and resuming only emits one completion per countdown', () => {

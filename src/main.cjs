@@ -211,7 +211,7 @@ function registerIPC() {
   });
   ipcMain.handle('media:asset', async (event, kind, month) => {
     if (!fromEditor(event)) return null;
-    if (kind === 'christmas') return { data: await fs.readFile(path.join(assets, 'christmas.gif')), title: 'クリスマスのそり.gif' };
+    if (kind === 'christmas') return { data: await fs.readFile(path.join(assets, 'gif', '12.gif')), title: 'クリスマスのそり.gif' };
     if (!Number.isInteger(month) || month < 1 || month > 12) return null;
     const number = String(month).padStart(2, '0');
     if (kind === 'gif') return { data: await fs.readFile(path.join(assets, 'gif', number + '.gif')),

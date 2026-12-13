@@ -76,12 +76,12 @@ export function placedLayer(stage, placement, aspectWidth = 16, aspectHeight = 9
     y: stage.y + stage.height * (1 + placement.y) / 2 - height / 2 };
 }
 
-export function dateRect(stage, position) {
-  const width = stage.width * 0.26, height = width * 28 / 104;
+export function dateRect(stage, { x, y, scale = 100 }) {
+  const width = stage.width * 0.26 * scale / 100, height = width * 28 / 104;
   const margin = stage.width * 0.018;
   return { width, height,
-    x: clamp(stage.x + stage.width * (1 + position.x) / 2 - width / 2, stage.x + margin, stage.x + stage.width - margin - width),
-    y: clamp(stage.y + stage.height * (1 + position.y) / 2 - height / 2, stage.y + margin, stage.y + stage.height - margin - height) };
+    x: clamp(stage.x + stage.width * (1 + x) / 2 - width / 2, stage.x + margin, stage.x + stage.width - margin - width),
+    y: clamp(stage.y + stage.height * (1 + y) / 2 - height / 2, stage.y + margin, stage.y + stage.height - margin - height) };
 }
 
 export function contains(rect, point) {
