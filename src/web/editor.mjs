@@ -419,8 +419,6 @@ function makeFrame() {
         hotArea.clock = toScreen(labelBounds, width, height);
         if (timing === 'clock' && prefs.showDate) {
           const rect = dateRect(stage, prefs.date);
-          ctx.fillStyle = '#000000a8';
-          ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
           layerText(formatDate(new Date()), rect, { color: prefs.color,
             font: size => `700 ${size}px "Yu Gothic UI", Meiryo, sans-serif`, outline: false });
           hotArea.date = toScreen(rect, width, height);
