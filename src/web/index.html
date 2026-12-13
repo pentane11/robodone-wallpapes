@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; media-src blob:; connect-src 'self'">
+<title>LED Dot Studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="toolbar">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><div><h1>LED Dot Studio</h1><p id="workName">名称未設定</p></div></div>
+  <nav class="segmented" aria-label="表示モード">
+    <button data-mode="drawing">描画</button><button data-mode="gif">GIF</button>
+    <button data-mode="text">文字</button><button data-mode="time" aria-pressed="true">時計・タイマー</button>
+  </nav>
+  <div class="fileActions"><button id="soundDialog">終了音</button><button id="newBoard">新規</button><button id="openBoard">開く…</button><button id="saveBoard">保存</button></div>
+</header>
+<main>
+  <section class="stageCard">
+    <header><h2 id="stageTitle">時計</h2><span id="stageStatus"></span></header>
+    <div class="canvasArea"><canvas id="preview" aria-label="出力プレビュー"></canvas></div>
+    <footer><span id="stageHint">プレビューの時計・日付をドラッグして移動</span><span id="coordinates"></span></footer>
+  </section>
+  <aside aria-label="設定">
+    <section class="card">
+      <div class="pair"><h2>HDMI出力</h2><span id="outputStatus" aria-live="polite">待機中</span></div>
+      <p class="dimension">1920 × 1080 / 16:9</p>
+      <select id="displays" aria-label="出力するディスプレイ"></select>
+      <button class="accent" id="outputToggle">全画面出力を開始</button>
+      <p id="outputHelp" class="muted">Windowsのディスプレイ設定で「拡張」を選びます</p>
+      <div class="pair rule"><span>ドットの形</span><div class="segmented"><button data-shape="square">四角</button><button data-shape="round">丸</button></div></div>
+    </section>
+
+    <section class="card" data-panel="drawing" hidden>
+      <h2>描画ツール</h2>
+      <div class="equal"><button data-tool="pen" aria-pressed="true">ペン</button><button data-tool="eraser">消しゴム</button></div>
+      <div class="pair"><label for="penColor">色</label><input type="color" id="penColor" value="#67e8be"></div>
+      <div class="swatches" id="swatches"></div>
+      <div class="equal rule"><button id="undo">元に戻す</button><button id="redo">やり直す</button></div>
+      <button id="gridDialog">64 × 36 を変更…</button>
+    </section>
+
+    <section class="card" data-panel="gif" hidden>
+      <h2>GIF</h2>
+      <div class="equal"><button id="pickGif">開く…</button><button data-months="gif">1〜12月…</button></div>
+      <button id="sampleGif">クリスマスのそり</button>
+      <p id="gifName" class="muted">GIFを選択</p>
+      <button id="gifPlayback">再生</button>
+      <label class="pair rule" for="gifScale"><span>ドット数 16:9</span><output id="gifScaleValue"></output></label>
+      <input type="range" id="gifScale" min="1" max="21" step="1" value="12">
+    </section>
+
+    <section class="card" data-panel="text" hidden>
+      <h2>表示する文字</h2>
+      <textarea id="caption" rows="5" placeholder="文字を入力…" aria-label="表示する文字"></textarea>
+      <div class="pair"><label for="textColor">文字色</label><input type="color" id="textColor" value="#67e8be"></div>
+    </section>
+
+    <section class="card" data-panel="time">
+      <div class="segmented equal" aria-label="時計またはカウントダウン">
+        <button data-timing="clock" aria-pressed="true">時計</button><button data-timing="timer">カウントダウン</button>
+      </div>
+      <div id="timeValue" class="timeValue"></div>
+      <div id="timerControls" hidden>
+        <div class="equal timeFields"><label><input type="number" id="minutes" min="0" max="99" value="1"> 分</label>
+          <label><input type="number" id="seconds" min="0" max="59" value="0"> 秒</label></div>
+        <div class="equal"><button id="timerToggle">開始</button><button id="timerReset">リセット</button></div>
+      </div>
+      <div class="pair"><label><input type="checkbox" id="clockVisible" checked> 時計・タイマーを表示</label><button id="appearanceDialog">外観…</button></div>
+    </section>
+
+    <section class="card" data-panel="time">
+      <h2>背景GIF</h2>
+      <p id="backgroundName" class="muted">背景なし</p>
+      <div class="equal"><button id="pickBackground">選ぶ…</button><button data-months="background">1〜12月…</button></div>
+      <div class="equal"><button id="sampleBackground">クリスマスのそり</button><button id="clearBackground">解除</button></div>
+      <button id="backgroundPlayback">再生</button>
+      <label class="pair rule" for="backgroundScale"><span>ドット数 16:9</span><output id="backgroundScaleValue"></output></label>
+      <input type="range" id="backgroundScale" min="1" max="21" step="1" value="12">
+      <button id="backgroundPlacement">背景の配置…</button>
+    </section>
+  </aside>
+</main>
+<div id="notice" role="status" hidden></div>
+
+<dialog id="monthsDialog">
+  <header class="pair"><h2 id="monthTitle">季節GIFを選ぶ</h2><button data-dismiss>閉じる</button></header>
+  <div id="monthsList" class="months"></div>
+</dialog>
+<dialog id="appearance">
+  <header class="pair"><h2>時計とタイマーの外観</h2><button data-dismiss>閉じる</button></header>
+  <label>フォント<select id="timeFont"><option value="mono">等幅</option><option value="round">丸ゴシック</option>
+    <option value="gothic">太字ゴシック</option><option value="serif">明朝</option><option value="light">細字</option></select></label>
+  <label class="pair">文字色<input id="timeColor" type="color" value="#67e8be"></label>
+  <label class="pair" for="timeSize">サイズ<output id="timeSizeValue"></output></label>
+  <input type="range" id="timeSize" min="20" max="150" value="72">
+  <label><input type="checkbox" id="outline" checked> 黒い縁取り</label>
+  <label><input type="checkbox" id="warning" checked> 残り時間で色を変える</label>
+  <label><input type="checkbox" id="clockSeconds"> 時計の秒を表示</label>
+  <label><input type="checkbox" id="showDate" checked> 日付を表示</label>
+  <div class="equal"><button id="centerClock">時計を中央へ</button><button id="cornerDate">日付を左上へ</button></div>
+</dialog>
+<dialog id="placement">
+  <header class="pair"><h2>背景GIFの配置</h2><button data-dismiss>閉じる</button></header>
+  <label>サイズ<input type="range" id="backgroundSize" min="20" max="200" value="100"></label>
+  <label>左右の位置<input type="range" id="backgroundX" min="-100" max="100" value="0"></label>
+  <label>上下の位置<input type="range" id="backgroundY" min="-100" max="100" value="0"></label>
+  <button id="resetBackground">初期位置に戻す</button>
+</dialog>
+<dialog id="sound">
+  <header class="pair"><h2>終了音</h2><button data-dismiss>閉じる</button></header>
+  <label><input type="checkbox" id="soundEnabled"> 00:00に到達したときに音を鳴らす</label>
+  <p id="soundName"></p>
+  <div class="equal"><button data-months="sound">1〜12月…</button><button id="automaticSound">自動で選ぶ</button></div>
+  <label>音量<input type="range" id="soundVolume" min="0" max="100" value="42"></label>
+  <p class="muted">Windowsの標準出力から再生します。</p>
+</dialog>
+<dialog id="dimensions">
+  <header class="pair"><h2>グリッドの大きさ</h2><button data-dismiss>閉じる</button></header>
+  <label>列<input type="number" id="columns" min="1" max="256" value="64"></label>
+  <label>行<input type="number" id="rows" min="1" max="144" value="36"></label>
+  <p class="muted">縮小すると右端・下端の範囲外のドットは切り取られます。</p>
+  <button class="accent" id="applyGrid">適用</button>
+</dialog>
+<script type="module" src="editor.mjs"></script>
+</body>
+</html>
